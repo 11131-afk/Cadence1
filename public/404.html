@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="refresh" content="0; url=./" />
+    <title>Cadence — Redirecting</title>
+  </head>
+  <body>
+    <script>
+      (function () {
+        var segs = window.location.pathname.split('/').filter(Boolean);
+        var base =
+          segs.length > 0 &&
+          !segs[0].includes('.') &&
+          window.location.hostname.endsWith('github.io')
+            ? '/' + segs[0] + '/'
+            : '/';
+        if (window.location.pathname !== base) {
+          window.location.replace(base + window.location.search + window.location.hash);
+        }
+      })();
+    </script>
+  </body>
+</html>

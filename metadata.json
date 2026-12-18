@@ -1,0 +1,6 @@
+{
+  "name": "Cadence",
+  "description": "An iOS-first daily routines, focus timer, and quick notes app designed for iPhone, iPad, and desktop.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

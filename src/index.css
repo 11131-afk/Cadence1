@@ -1,0 +1,200 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --font-display: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-sans: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  }
+
+  html {
+    font-family: var(--font-sans);
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+    overscroll-behavior-y: contain;
+    overflow-x: clip;
+  }
+
+  body {
+    overflow-x: clip;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+  }
+
+  .font-mono {
+    font-family: var(--font-mono);
+  }
+}
+
+/* Prevent iOS Safari from auto-zooming on input focus (< 16px) */
+@supports (-webkit-touch-callout: none) {
+  input:not([type='range']):not([type='checkbox']):not([type='radio']),
+  select,
+  textarea {
+    font-size: max(16px, 1em);
+  }
+}
+
+/* Tactile iOS-style range slider for iPhone 14 Pro */
+.cadence-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 36px;
+  background: transparent;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+
+.cadence-range:focus {
+  outline: none;
+}
+
+.cadence-range::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 9999px;
+  background: #e2e8f0;
+}
+
+.dark .cadence-range::-webkit-slider-runnable-track {
+  background: #232a3b;
+}
+
+.cadence-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 24px;
+  height: 24px;
+  margin-top: -9px;
+  border-radius: 9999px;
+  background: #ffffff;
+  border: 2px solid #007aff;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.22);
+}
+
+.dark .cadence-range::-webkit-slider-thumb {
+  background: #ffffff;
+  border-color: #0a84ff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+}
+
+.cadence-range::-moz-range-track {
+  height: 6px;
+  border-radius: 9999px;
+  background: #e2e8f0;
+}
+
+.dark .cadence-range::-moz-range-track {
+  background: #232a3b;
+}
+
+.cadence-range::-moz-range-thumb {
+  width: 24px;
+  height: 24px;
+  border-radius: 9999px;
+  background: #ffffff;
+  border: 2px solid #007aff;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.22);
+}
+
+.pt-safe {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@media all and (display-mode: standalone) {
+  html,
+  body {
+    overscroll-behavior-y: none;
+  }
+
+  button,
+  nav,
+  header {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+html.a11y-text-lg {
+  font-size: 17.5px;
+}
+
+html.a11y-text-xl {
+  font-size: 19px;
+}
+
+html.a11y-reduce-motion *,
+html.a11y-reduce-motion *::before,
+html.a11y-reduce-motion *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+html.a11y-bold-text body {
+  font-weight: 500;
+}
+
+html.a11y-bold-text .text-xs,
+html.a11y-bold-text .text-sm {
+  font-weight: 600;
+}
+
+html.a11y-high-contrast *:focus-visible {
+  outline: 3px solid #007AFF;
+  outline-offset: 2px;
+}
+
+html.a11y-high-contrast.dark *:focus-visible {
+  outline-color: #38BDF8;
+}
+
+html.a11y-high-contrast:not(.dark) .text-slate-400,
+html.a11y-high-contrast:not(.dark) .text-slate-500 {
+  color: #334155;
+}
+
+html.a11y-high-contrast.dark .text-slate-400,
+html.a11y-high-contrast.dark .text-slate-500 {
+  color: #CBD5E1;
+}
+
+html.a11y-high-contrast:not(.dark) .border-slate-200\/80,
+html.a11y-high-contrast:not(.dark) .border-slate-200 {
+  border-color: #64748B;
+}
+
+html.a11y-high-contrast.dark .border-slate-800\/80,
+html.a11y-high-contrast.dark .border-slate-800 {
+  border-color: #64748B;
+}
+
+html.a11y-large-targets .cadence-tap-target {
+  min-height: 54px;
+  min-width: 54px;
+}
