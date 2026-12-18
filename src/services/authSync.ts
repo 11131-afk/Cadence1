@@ -315,9 +315,15 @@ class HybridAuthSyncProvider implements AuthSyncProvider {
         ...init,
         credentials: 'include',
       });
-      // If static preview / offline fallback returns HTML or 404 for /api/*, fall back to local provider
-      const contentType = res.headers.get('content-type') || '';
-      if (res.status === 404 || (res.ok && contentType.includes('text/html'))) {
+      // If static hosting (e.g. GitHub Pages 405/404) or offline fallback returns HTML/non-JSON, fall back to local provider
+      const contentType = (res.headers.get('content-type') || '').toLowerCase();
+      if (
+        res.status === 404 ||
+        res.status === 405 ||
+        res.status === 501 ||
+        contentType.includes('text/html') ||
+        (!res.ok && !contentType.includes('application/json'))
+      ) {
         return null;
       }
       return res;
