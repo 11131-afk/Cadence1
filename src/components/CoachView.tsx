@@ -604,6 +604,7 @@ export const CoachView: React.FC<CoachViewProps> = ({
               actions?: CoachAction[];
               actionSummaries?: string[];
               error?: string;
+              code?: string;
             } = {};
             try {
               data = rawText ? (JSON.parse(rawText) as typeof data) : {};
@@ -615,7 +616,7 @@ export const CoachView: React.FC<CoachViewProps> = ({
               resolvedReply = data.reply;
               resolvedActions = Array.isArray(data.actions) ? data.actions : [];
               resolvedSummaries = Array.isArray(data.actionSummaries) ? data.actionSummaries : [];
-            } else if (!res.ok && res.status < 500 && data.error) {
+            } else if (!res.ok && (res.status < 500 || data.code === 'MISSING_API_KEY') && data.error) {
               serverValidationError = data.error;
             }
           }
