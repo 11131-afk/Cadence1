@@ -67,6 +67,145 @@ function renderFormattedText(text: string) {
   );
 }
 
+let coachBackendUnavailable =
+  typeof window !== 'undefined' && /\.github\.io$/i.test(window.location.hostname);
+
+const DAY_NAME_TO_NUMBER: Record<string, 0 | 1 | 2 | 3 | 4 | 5 | 6> = {
+  sun: 0,
+  sunday: 0,
+  mon: 1,
+  monday: 1,
+  tue: 2,
+  tues: 2,
+  tuesday: 2,
+  wed: 3,
+  wednesday: 3,
+  thu: 4,
+  thur: 4,
+  thurs: 4,
+  thursday: 4,
+  fri: 5,
+  friday: 5,
+  sat: 6,
+  saturday: 6,
+};
+
+const SKILL_GUIDES: {
+  keywords: RegExp;
+  title: string;
+  bullets: string[];
+}[] = [
+  {
+    keywords: /muscle[\s-]?up/i,
+    title: 'Muscle-Up Progression',
+    bullets: [
+      '**Prerequisites**: Aim for 8–10 strict chest-to-bar pull-ups and 10 deep bar/ring dips before chasing transitions.',
+      '**Key Drill**: Pair explosive high pull-ups (to lower chest/sternum) with slow negative transitions from top support to hang.',
+      '**Form Cue**: Keep the bar close, sweep slightly around in a C-arc, and drive elbows forward fast over the bar.',
+    ],
+  },
+  {
+    keywords: /handstand|hspu/i,
+    title: 'Handstand & HSPU Tips',
+    bullets: [
+      '**Alignment**: Push tall through the shoulders, tuck ribs slightly in, and squeeze glutes so wrists, shoulders, hips, and ankles stack.',
+      '**Balance Drill**: Practice chest-to-wall holds with gentle fingertip presses to pull yourself off the wall and catch balance.',
+      '**Volume**: Use 4–5 crisp sets of 20–40s holds with 90s rest rather than fatiguing sets.',
+    ],
+  },
+  {
+    keywords: /front\s*lever|back\s*lever/i,
+    title: 'Lever Progression',
+    bullets: [
+      '**Progression Ladder**: Tuck → Advanced Tuck → One-Leg → Straddle → Full Lever.',
+      '**Form Cue**: Lock elbows straight, depress and retract the scapula slightly, and keep hips level with shoulders.',
+      '**Programming**: Train 4–5 clean holds (8–15s each) fresh at the start of Pull/Skills days with 2–3 min rest.',
+    ],
+  },
+  {
+    keywords: /planche/i,
+    title: 'Planche Progression',
+    bullets: [
+      '**Prep**: Spend 3–5 minutes warming up wrists before leaning forward.',
+      '**Key Drills**: Planche leans (protracted scapula, locked elbows), tuck planche holds, and pseudo-planche push-ups.',
+      '**Form Cue**: Push hard through the floor to round the upper back slightly and keep elbows fully straight.',
+    ],
+  },
+  {
+    keywords: /l[\s-]?sit|v[\s-]?sit/i,
+    title: 'L-Sit & Compression',
+    bullets: [
+      '**Progression**: Foot-supported L-sit → One-leg tucked → Tuck L-sit → Full L-sit.',
+      '**Key Drill**: Add seated pike leg lifts (3×10) to build hip flexor compression alongside your holds.',
+      '**Form Cue**: Depress shoulders down away from your ears and point toes forward.',
+    ],
+  },
+  {
+    keywords: /pull[\s-]?up|chin[\s-]?up/i,
+    title: 'Pull-Up Guidance',
+    bullets: [
+      '**Form Cue**: Start each rep from a dead hang, pull shoulder blades down first, and bring your chin/upper chest cleanly above the bar.',
+      '**Strength Progression**: Once you own 3×8–10 strict reps, add weight or shift to L-sit/archer pull-ups.',
+      '**Rest**: Use 90–150s between heavy working sets to keep rep quality high.',
+    ],
+  },
+  {
+    keywords: /dip|push[\s-]?up|pike/i,
+    title: 'Push Strength Guidance',
+    bullets: [
+      '**Form Cue**: Keep elbows tracking ~45° back, lock out tall at the top with full scapular protraction, and control the 2-second lowering phase.',
+      '**Progression**: When you hit the top of your rep range cleanly, move to weighted dips, ring push-ups, or elevated pike push-ups.',
+    ],
+  },
+  {
+    keywords: /squat|pistol|nordic|leg|calf/i,
+    title: 'Legs & Core Guidance',
+    bullets: [
+      '**Progression**: Assisted pistol squats (box or pole) → tempo eccentrics → full pistol squats.',
+      '**Form Cue**: Keep the working heel flat, chest upright, and knee tracking cleanly over the toes.',
+    ],
+  },
+  {
+    keywords: /warm[\s-]?up|mobility|stretch|recover|sore|pain|deload/i,
+    title: 'Warm-Up & Recovery',
+    bullets: [
+      '**5-Min Warm-Up**: Wrist circles/rocks, scapular pull-ups/push-ups (2×8), shoulder dislocates, and 2 easy ramp-up sets.',
+      '**Recovery**: Stop sets 1–2 reps short of breakdown on most days, and take a lighter deload week every 4–6 weeks if joints feel stiff.',
+    ],
+  },
+];
+
+function toTitleCase(input: string): string {
+  return input
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+    .join(' ');
+}
+
+function inferSplit(name: string): 'Push' | 'Pull' | 'Skills' | 'Legs & Core' {
+  if (/handstand|planche|lever|l-sit|v-sit|flag|frog|crow/i.test(name)) return 'Skills';
+  if (/dip|push|pike|hspu/i.test(name)) return 'Push';
+  if (/pull|chin|row|muscle/i.test(name)) return 'Pull';
+  return 'Legs & Core';
+}
+
+function inferFocusType(
+  raw: string
+): 'Push' | 'Pull' | 'Skills' | 'Legs & Core' | 'Full Body' | 'Cardio' | 'Sports' | 'Rest' | null {
+  const s = raw.toLowerCase();
+  if (/full\s*body/.test(s)) return 'Full Body';
+  if (/leg|core|abs/.test(s)) return 'Legs & Core';
+  if (/push/.test(s)) return 'Push';
+  if (/pull/.test(s)) return 'Pull';
+  if (/skill/.test(s)) return 'Skills';
+  if (/cardio|run|jog|bike|cycl|swim|hiit/.test(s)) return 'Cardio';
+  if (/sport|football|soccer|basket|tennis|climb|boulder/.test(s)) return 'Sports';
+  if (/rest|off|recover/.test(s)) return 'Rest';
+  return null;
+}
+
 function buildLocalCoachResponse(params: {
   question: string;
   exercises: CalisthenicsExercise[];
@@ -85,29 +224,100 @@ function buildLocalCoachResponse(params: {
     weightUnit,
     defaultRestSeconds,
   } = params;
-  const q = question.toLowerCase();
+  const q = question.trim().toLowerCase();
   const actions: CoachAction[] = [];
   const actionSummaries: string[] = [];
 
-  // 1. Parse explicit rest / hold timer instructions
-  const restMatch = q.match(/(?:rest(?:\s*timer)?\s*(?:to|for)?\s*)(\d+)\s*(s|sec|secs|seconds|m|min|mins)?/i);
+  // 1. Parse explicit rest / hold timer instructions (require unit or to/for so "rest day" doesn't trigger)
+  const restMatch = q.match(
+    /(?:rest(?:\s*timer)?\s*(?:to|for)\s*(\d+)\s*(s|sec|secs|seconds|m|min|mins)?|rest(?:\s*timer)?\s+(\d+)\s*(s|sec|secs|seconds|m|min|mins))/i
+  );
   if (restMatch) {
-    const num = Number(restMatch[1]);
-    const unit = (restMatch[2] || 's').toLowerCase();
-    const seconds = unit.startsWith('m') ? Math.min(3599, num * 60) : Math.min(3599, Math.max(5, num));
+    const num = Number(restMatch[1] || restMatch[3]);
+    const unit = (restMatch[2] || restMatch[4] || 's').toLowerCase();
+    const seconds = unit.startsWith('m')
+      ? Math.min(3599, Math.max(30, num * 60))
+      : Math.min(3599, Math.max(15, num));
     actions.push({
       type: 'configure_timer',
       mode: 'Rest',
       seconds,
       label: `Rest ${seconds}s`,
-      autoStart: false,
+      autoStart: /\bstart\b/.test(q),
       saveAsDefaultRest: true,
     });
     actionSummaries.push(`Set default rest to ${seconds}s`);
   }
 
-  // 2. Parse explicit set bumps on existing exercises
-  const bumpMatch = q.match(/(?:bump|set|increase|change)\s+([a-z0-9\s-]+?)\s+(?:to|at)\s+(\d+)\s+sets?/i);
+  const holdTimerMatch = q.match(
+    /(?:start|set)\s+(?:a\s+)?(\d+)\s*(s|sec|secs|seconds|m|min|mins)\s+(?:hold\s*)?timer/i
+  );
+  if (holdTimerMatch && !restMatch) {
+    const num = Number(holdTimerMatch[1]);
+    const unit = holdTimerMatch[2].toLowerCase();
+    const seconds = unit.startsWith('m') ? Math.min(3599, num * 60) : Math.min(3599, Math.max(5, num));
+    actions.push({
+      type: 'configure_timer',
+      mode: 'Hold',
+      seconds,
+      label: `Hold ${seconds}s`,
+      autoStart: /^start|start\s+a/.test(q),
+    });
+    actionSummaries.push(`Hold timer set to ${seconds}s`);
+  }
+
+  // 2. Parse weekday schedule changes (e.g. "set Monday to Pull", "make Friday rest")
+  const dayMatch = q.match(
+    /(?:set|make|change|switch)\s+(sun(?:day)?|mon(?:day)?|tue(?:s|sday)?|wed(?:nesday)?|thu(?:r|rs|rsday)?|fri(?:day)?|sat(?:urday)?)\s+(?:to|as)\s+([a-z\s&]+)/i
+  );
+  if (dayMatch) {
+    const dayKey = DAY_NAME_TO_NUMBER[dayMatch[1].toLowerCase()];
+    const focus = inferFocusType(dayMatch[2]);
+    if (dayKey !== undefined && focus) {
+      const dayLabel = toTitleCase(dayMatch[1]);
+      actions.push({
+        type: 'set_day_focus',
+        weekday: dayKey,
+        focus,
+      });
+      actionSummaries.push(`${dayLabel} → ${focus}`);
+    }
+  }
+
+  // 3. Parse level up / level down on existing exercise
+  const levelMatch = q.match(/\blevel\s+(up|down)\s+([a-z0-9\s-]+)/i);
+  if (levelMatch) {
+    const direction = levelMatch[1].toLowerCase() === 'down' ? 'down' : 'up';
+    const targetName = levelMatch[2].trim();
+    const found = exercises.find((ex) => ex.name.toLowerCase().includes(targetName));
+    if (found) {
+      actions.push({
+        type: 'level_up_exercise',
+        id: found.id,
+        direction,
+      });
+      actionSummaries.push(`Leveled ${direction} ${found.name}`);
+    }
+  }
+
+  // 4. Parse remove / delete exercise
+  const removeMatch = q.match(/(?:remove|delete)\s+(?:exercise\s+)?([a-z0-9\s-]+)/i);
+  if (removeMatch) {
+    const targetName = removeMatch[1].trim();
+    const found = exercises.find((ex) => ex.name.toLowerCase().includes(targetName));
+    if (found) {
+      actions.push({
+        type: 'remove_exercise',
+        id: found.id,
+      });
+      actionSummaries.push(`Removed ${found.name}`);
+    }
+  }
+
+  // 5. Parse explicit set bumps on existing exercises
+  const bumpMatch = q.match(
+    /(?:bump|set|increase|change)\s+([a-z0-9\s-]+?)\s+(?:to|at)\s+(\d+)\s+sets?/i
+  );
   if (bumpMatch) {
     const targetName = bumpMatch[1].trim();
     const sets = Math.min(6, Math.max(1, Number(bumpMatch[2])));
@@ -122,82 +332,68 @@ function buildLocalCoachResponse(params: {
     }
   }
 
-  // 3. Parse adding a hold or rep exercise
-  const addHoldMatch = q.match(/add\s+(?:a\s+)?(\d+)\s*s(?:ec(?:ond)?s?)?\s+([a-z0-9\s-]+?)(?:\s+hold)?(?:\s+to|\s*$|\s+and)/i);
-  if (addHoldMatch) {
-    const seconds = Math.min(180, Math.max(5, Number(addHoldMatch[1])));
-    const rawName = addHoldMatch[2].trim();
-    const cleanName = rawName
-      .split(/\s+/)
-      .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
-      .join(' ');
-    const split = /handstand|planche|lever|l-sit|flag/i.test(cleanName)
-      ? 'Skills'
-      : /dip|push|pike/i.test(cleanName)
-        ? 'Push'
-        : /pull|row|chin/i.test(cleanName)
-          ? 'Pull'
-          : 'Legs & Core';
-    actions.push({
-      type: 'add_exercise',
-      exercise: {
-        name: cleanName.endsWith('Hold') ? cleanName : `${cleanName} Hold`,
-        split,
-        progression: 'Bodyweight',
-        sets: 3,
-        targetType: 'hold',
-        targetValue: seconds,
-        addedWeight: 0,
-      },
-    });
-    actionSummaries.push(`Added ${cleanName} (${seconds}s hold)`);
-  } else {
-    const addRepsMatch = q.match(/add\s+(?:strict\s+)?([a-z0-9\s-]+?)\s+(\d+)\s*[x×]\s*(\d+)/i);
-    if (addRepsMatch) {
-      const rawName = addRepsMatch[1].trim();
-      const sets = Math.min(6, Math.max(1, Number(addRepsMatch[2])));
-      const reps = Math.min(50, Math.max(1, Number(addRepsMatch[3])));
-      const cleanName = rawName
-        .split(/\s+/)
-        .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
-        .join(' ');
-      const split = /dip|push|pike|hspu/i.test(cleanName)
-        ? 'Push'
-        : /pull|chin|row|muscle/i.test(cleanName)
-          ? 'Pull'
-          : /squat|lunge|core|leg/i.test(cleanName)
-            ? 'Legs & Core'
-            : 'Skills';
+  // 6. Parse adding a hold exercise (both "add 30s handstand hold" AND "add handstand hold 30s")
+  const addHoldBeforeMatch = q.match(
+    /add\s+(?:a\s+)?(\d+)\s*s(?:ec(?:ond)?s?)?\s+([a-z0-9\s-]+?)(?:\s+hold)?(?:\s+to|\s*$|\s+and)/i
+  );
+  const addHoldAfterMatch = q.match(
+    /add\s+(?:a\s+)?([a-z-]+(?:\s+[a-z-]+){0,3})(?:\s+hold)?\s+(?:for\s+)?(\d+)\s*s(?:ec(?:ond)?s?)?(?:\s+hold)?(?:\s+to|\s*$|\s+and)/i
+  );
+  if (addHoldBeforeMatch || addHoldAfterMatch) {
+    const secondsRaw = addHoldBeforeMatch ? addHoldBeforeMatch[1] : addHoldAfterMatch![2];
+    const nameRaw = addHoldBeforeMatch ? addHoldBeforeMatch[2] : addHoldAfterMatch![1];
+    const seconds = Math.min(180, Math.max(5, Number(secondsRaw)));
+    const cleanBase = toTitleCase(nameRaw.replace(/\bhold\b/gi, '').trim());
+    if (cleanBase && !/\b(rest|timer|sets?)\b/i.test(cleanBase)) {
+      const displayName = `${cleanBase} Hold`;
+      const split = inferSplit(displayName);
       actions.push({
         type: 'add_exercise',
         exercise: {
-          name: cleanName,
+          name: displayName,
           split,
           progression: 'Bodyweight',
-          sets,
-          targetType: 'reps',
-          targetValue: reps,
+          sets: 3,
+          targetType: 'hold',
+          targetValue: seconds,
           addedWeight: 0,
         },
       });
-      actionSummaries.push(`Added ${cleanName} (${sets}×${reps})`);
+      actionSummaries.push(`Added ${displayName} (${seconds}s hold)`);
+    }
+  } else {
+    const addRepsMatch = q.match(
+      /add\s+(?:strict\s+)?([a-z0-9\s-]+?)\s+(\d+)\s*[x×]\s*(\d+)/i
+    );
+    if (addRepsMatch) {
+      const sets = Math.min(6, Math.max(1, Number(addRepsMatch[2])));
+      const reps = Math.min(50, Math.max(1, Number(addRepsMatch[3])));
+      const cleanName = toTitleCase(addRepsMatch[1]);
+      if (cleanName) {
+        const split = inferSplit(cleanName);
+        actions.push({
+          type: 'add_exercise',
+          exercise: {
+            name: cleanName,
+            split,
+            progression: 'Bodyweight',
+            sets,
+            targetType: 'reps',
+            targetValue: reps,
+            addedWeight: 0,
+          },
+        });
+        actionSummaries.push(`Added ${cleanName} (${sets}×${reps})`);
+      }
     }
   }
 
-  // 4. Parse skill cue requests
-  if (q.includes('cue') || q.includes('note')) {
-    const topic = q
-      .replace(/^.*?(?:cue|note)\s*(?:for|on|about)?\s*/i, '')
-      .trim();
+  // 7. Parse skill cue requests
+  if (/\b(?:cue|note)\b/i.test(q) && /\b(?:add|save|pin|write|create)\b/i.test(q)) {
+    const topic = q.replace(/^.*?(?:cue|note)\s*(?:for|on|about)?\s*/i, '').trim();
     if (topic.length > 2) {
       const titleCase = topic.charAt(0).toUpperCase() + topic.slice(1);
-      const split = /dip|push|pike|handstand/i.test(topic)
-        ? 'Push'
-        : /pull|lever|row|muscle/i.test(topic)
-          ? 'Pull'
-          : /squat|core|l-sit/i.test(topic)
-            ? 'Legs & Core'
-            : 'Skills';
+      const split = inferSplit(topic);
       actions.push({
         type: 'add_skill_cue',
         cue: {
@@ -214,7 +410,7 @@ function buildLocalCoachResponse(params: {
   if (actions.length > 0) {
     return {
       reply:
-        `Updated your plan on-device (${actionSummaries.join(' · ')}).\n` +
+        `Updated your plan (${actionSummaries.join(' · ')}).\n` +
         `- Current default rest is **${defaultRestSeconds}s** and weights are tracked in **${weightUnit}**.\n` +
         `- Keep 1–2 reps in reserve on early sets so form stays crisp across all working volume.`,
       actions,
@@ -222,7 +418,26 @@ function buildLocalCoachResponse(params: {
     };
   }
 
-  // 5. Contextual schedule & training review response
+  // 8. Check if user is asking about a specific calisthenics skill or exercise
+  const matchedGuide = SKILL_GUIDES.find((g) => g.keywords.test(q));
+  if (matchedGuide) {
+    const matchingExercises = exercises.filter((ex) => matchedGuide.keywords.test(ex.name));
+    const lines = [`**${matchedGuide.title}**`, ...matchedGuide.bullets.map((b) => `- ${b}`)];
+    if (matchingExercises.length > 0) {
+      const summary = matchingExercises
+        .map(
+          (ex) =>
+            `${ex.name} (${ex.progression || 'Bodyweight'}, ${ex.sets}×${ex.targetValue}${
+              ex.targetType === 'hold' ? 's' : ' reps'
+            })`
+        )
+        .join(' · ');
+      lines.push(`- **In Your Plan**: ${summary}`);
+    }
+    return { reply: lines.join('\n'), actions: [], actionSummaries: [] };
+  }
+
+  // 9. Contextual schedule & training review response
   const weekdayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
   const todayIndex = new Date().getDay() as 0 | 1 | 2 | 3 | 4 | 5 | 6;
   const todayFocus = weekdaySchedule[todayIndex]?.focus ?? 'Full Body';
@@ -255,12 +470,16 @@ function buildLocalCoachResponse(params: {
       .join(' · ');
     lines.push(`- **Recent Activity Logs**: ${logText}`);
   } else {
-    lines.push(`- **Activity Balance**: No Cardio or Sports sessions logged yet—aim for 2 Zone 2 or mobility days between heavy Push/Pull work.`);
+    lines.push(
+      `- **Activity Balance**: No Cardio or Sports sessions logged yet—aim for 2 easy cardio or mobility days between heavy Push/Pull work.`
+    );
   }
   if (pinnedNotes.length > 0) {
     lines.push(`- **Pinned Cues**: ${pinnedNotes.map((n) => n.title).join(' · ')}`);
   }
-  lines.push(`- **Coaching Tip**: For isometric holds, stop 2–3 seconds before form breakdown and rest **${Math.max(defaultRestSeconds, 90)}s–120s** between strength sets.`);
+  lines.push(
+    `- **Quick Commands You Can Try**: "add handstand hold 30s", "bump pull-ups to 5 sets", "set rest timer to 120s", "set Friday to Rest", or ask about a skill like muscle-ups, levers, or planche.`
+  );
 
   return { reply: lines.join('\n'), actions: [], actionSummaries: [] };
 }
@@ -356,7 +575,8 @@ export const CoachView: React.FC<CoachViewProps> = ({
       let resolvedSummaries: string[] = [];
 
       const isOnline = typeof navigator === 'undefined' || navigator.onLine;
-      if (isOnline) {
+      if (isOnline && !coachBackendUnavailable) {
+        let serverValidationError: string | null = null;
         try {
           const res = await fetch('/api/coach/ask', {
             method: 'POST',
@@ -367,32 +587,44 @@ export const CoachView: React.FC<CoachViewProps> = ({
             }),
           });
 
-          const rawText = await res.text();
-          let data: {
-            reply?: string;
-            actions?: CoachAction[];
-            actionSummaries?: string[];
-            error?: string;
-          } = {};
-          try {
-            data = rawText ? (JSON.parse(rawText) as typeof data) : {};
-          } catch {
-            data = {};
-          }
+          const contentType = (res.headers.get('content-type') || '').toLowerCase();
+          const isStaticFallback =
+            res.status === 404 ||
+            res.status === 405 ||
+            res.status === 501 ||
+            contentType.includes('text/html') ||
+            (!res.ok && !contentType.includes('application/json'));
 
-          if (res.ok && data.reply) {
-            resolvedReply = data.reply;
-            resolvedActions = Array.isArray(data.actions) ? data.actions : [];
-            resolvedSummaries = Array.isArray(data.actionSummaries) ? data.actionSummaries : [];
-          } else if (res.status !== 404 && res.status !== 405 && !rawText.trimStart().startsWith('<')) {
-            if (data.error && !res.ok && res.status < 500) {
-              throw new Error(data.error);
+          if (isStaticFallback) {
+            coachBackendUnavailable = true;
+          } else {
+            const rawText = await res.text();
+            let data: {
+              reply?: string;
+              actions?: CoachAction[];
+              actionSummaries?: string[];
+              error?: string;
+            } = {};
+            try {
+              data = rawText ? (JSON.parse(rawText) as typeof data) : {};
+            } catch {
+              data = {};
+            }
+
+            if (res.ok && data.reply) {
+              resolvedReply = data.reply;
+              resolvedActions = Array.isArray(data.actions) ? data.actions : [];
+              resolvedSummaries = Array.isArray(data.actionSummaries) ? data.actionSummaries : [];
+            } else if (!res.ok && res.status < 500 && data.error) {
+              serverValidationError = data.error;
             }
           }
-        } catch (networkOrApiErr) {
-          if (networkOrApiErr instanceof Error && !/fetch|network|offline/i.test(networkOrApiErr.message)) {
-            throw networkOrApiErr;
-          }
+        } catch {
+          // Network or iOS Safari "Load failed" error — fall back cleanly to on-device coach
+        }
+
+        if (serverValidationError) {
+          throw new Error(serverValidationError);
         }
       }
 
